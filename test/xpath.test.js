@@ -29,7 +29,7 @@ const files = () => ({
   'main/swarms/.node.json': {},
   'main/swarms/swarm-1/.node.json': { name: 'sam', size: 3, state: 'started', owner: { name: 'ann', publicKey: 'k1' } },
   'main/swarms/swarm-1/nodes/.node.json': {},
-  'main/swarms/swarm-1/nodes/node-1/.node.json': { state: 'started' },
+  'main/swarms/swarm-1/nodes/peer-1/.node.json': { state: 'started' },
   'main/swarms/swarm-2/.node.json': { name: 'tom', size: 1, state: 'stopped' },
   'main/swarms/notes/readme': 'a text',
   'main/host/.node.json': {},
@@ -74,7 +74,7 @@ test('query: what a URI selects, each a reference with what it is', async (t) =>
 test('query: filters read the documents', async (t) => {
   const exec = context(files())
   t.alike(at(await query(exec, ['main', "swarms/*[state='started']"])), [['swarms/swarm-1', 'node']])
-  t.alike(at(await query(exec, ['main', "swarms/*[size<2 or owner/name='ann']/nodes/*"])), [['swarms/swarm-1/nodes/node-1', 'node']])
+  t.alike(at(await query(exec, ['main', "swarms/*[size<2 or owner/name='ann']/nodes/*"])), [['swarms/swarm-1/nodes/peer-1', 'node']])
   t.alike(at(await query(exec, ['main', "swarms/*[readme='a text']"])), [['swarms/notes', 'folder']], 'a file that is a text: its value')
   t.alike(at(await query(exec, ['main', "[name='boot']/swarms"])), [['swarms', 'node']], 'a filter in front: the layer itself filtered')
   t.alike(at(await query(exec, ["request/done/*[value/uri='main/host']"])), [['done/r1.json', 'file']], 'records: each file its own document')
