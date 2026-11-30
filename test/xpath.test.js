@@ -110,6 +110,7 @@ test('the links: one topic, the index, every link with its mount point; changed 
   t.alike([rec.topic, rec.headers.valueType, rec.value.links.map(l => l.mount)], ['/links', LINK_INDEX_TYPE, ['avro/registry/link', 'main/peer']], 'one added at its mount, one removed by it; a record of the index type')
   t.alike((await relink(exec, [{ key: 'main/host', value: { key: 'k-host', uri: 'local/host', at: 'host', runtime: { pid: 1 } } }])).value.links.find(l => l.mount === 'main/host').runtime, { pid: 1 }, 'one at a mount there already: replaced')
   t.alike(await links(context({})), [], 'no index: none')
+  t.alike((await query(exec, ['links', "*/value/links[uri='local/host']/at"])).found.map(f => f.value), ['host'], 'a query in the record form, for the mrepo\'s own lookups: over the topic\'s records (every one, not only the latest: a known issue)')
 })
 
 test('query: measured: its rounds through the context\'s step; a listing asked once', async (t) => {
