@@ -26,7 +26,10 @@ end.
   its reading ended, its history returned.
 - No such layer: a request with nothing in it.
 - `stopped()`: where it stopped at a shortcut so far. `metadata()`: the
-  request's, the logical query and its physical translation. `layer`.
+  request's, the logical query and its physical translation (a topic's:
+  its structure type, its batch, its levels where it has them, and
+  `variant`, the type that said it is a topic; nothing acts on it, said
+  for who reads the metadata). `layer`.
 - Its slices are fetched as the reading needs them, each in the
   request's log (`batch`); a reader that takes a few and stops costs
   the slices that took. The query itself is logged when its request is
@@ -35,7 +38,8 @@ end.
   records arrived (an inbox after its pointer); when not said, from its
   latest back.
 - `batch`: how many records a topic's physical query fetches, when not
-  its type's (50).
+  its type's (50): the request's flag (`--flags batch=<n>`,
+  `mrepo-base-request`'s `flags/batch`), handed on by `exec.xpath`.
 
 ## The node set
 

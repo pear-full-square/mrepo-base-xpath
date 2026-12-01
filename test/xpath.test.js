@@ -281,7 +281,6 @@ test('a flat topic by its variant: its records in its folder itself, the latest 
   t.alike([latest.at, (await latest.content()).value.state], ['service-state/*[@offset=1795400000003]', 'started'], 'take(1): its latest record')
   t.alike((await r.all()).map(x => x.at), ['service-state/*[@offset=1795400000002]', 'service-state/*[@offset=1795400000001]'], 'then the rest, from the latest back')
   t.alike([r.metadata().logical.mode, r.metadata().physical.type, r.metadata().fixed, r.metadata().physical.variant], ['logical', 'topic-folder', 1795400000003, 'haiccing/base-package-service/service-state/record'], 'read logically, a flat topic by its variant, fixed at its latest')
-  t.alike(r.uri, ['runtime', 'service-state/*'], 'the URI as its chunks')
   const states = await (await result(context(stored), ['runtime', 'service-state/*/value/state'], { mode: 'logical' })).all()
   t.alike(states.map(s => s.value), ['started', 'initialised', 'booted'], 'a field of each record, the latest first')
   const up = await (await result(context(stored), ['runtime', 'service-state/*'], { mode: 'logical', ascending: true })).all()
@@ -290,4 +289,9 @@ test('a flat topic by its variant: its records in its folder itself, the latest 
   t.alike(one.map(x => x.at), ['service-state/*[@offset=1795400000002]'], 'one by its offset')
   const plain = await (await result(context(stored), ['runtime', 'notes/*'], { mode: 'logical' })).all()
   t.alike([plain.map(x => x.at)], [['notes/a.json']], 'no variant: a folder, read as it is')
+  // a flat topic that is its layer (the links' index, the active protocols)
+  const links = { 'links/.layer.json': { mode: 'atomic' }, 'links/1795400000001.json': { offset: 1795400000001, value: { links: [] } }, 'links/1795400000002.json': { offset: 1795400000002, value: { links: [{ uri: 'local/host' }] } }, 'avro/variants/links.json': { type: 'haiccing/base-package-runtime/link-index/record' } }
+  const index = await result(context(links), ['links', '*'], { mode: 'logical' })
+  const [now] = await index.take(1)
+  t.alike([now.at, (await now.content()).value.links, index.metadata().physical.type], ['*[@offset=1795400000002]', [{ uri: 'local/host' }], 'topic-folder'], 'a flat topic that is its layer: its latest first')
 })

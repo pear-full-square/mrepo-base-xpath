@@ -61,7 +61,8 @@ const storageOf = type => (type.endsWith('/stream/record') ? { type: 'offset-fil
 //    metadata()     its: the logical query, its physical translation
 // log: query, when it is made (its URI, how it is read); its batches, through exec.step (batch)
 // (ascending: a topic read from its earliest on; when not said, from its latest back)
-// (batch: how many records a topic's physical query fetches, when not its type's)
+// (batch: how many records a topic's physical query fetches, when not its
+// type's: the request's batch flag, exec.xpath's)
 // What a step of a query says of itself, as a line: its facts, each its
 // name and its value (the engine gives them by name; a structure of their
 // own for a query's log: later).
@@ -198,8 +199,6 @@ export async function query (exec, uri, { mode = 'physical', ascending = false, 
       stopOf: stop => ({ at: unslashed(stop.path), rest: stop.rest, shortcut: stop.why })
     }, fix)
     request.layer = layer
-    // the URI as its chunks, as a form holds it: what the request was made from
-    request.uri = segmented(uri)
     return request
   })
 }
