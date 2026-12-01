@@ -10,7 +10,6 @@ import { MAIN, SHORTCUTS, NODE, linkOf } from '../shortcut/index.js'
 // mode: how the URI is read: 'physical', as its layer is stored (the
 // reading when none is said); 'logical': a topic as its records, how it is
 // stored hidden.
-export const CONFIG = '.layer.json'
 // The variants: what is at each position of the mrepo, by its type's URI
 // (the avro layer's variants/<position>.json, { type }): an index, read once
 // an execution, the structure a walk meets (base-docs-xpath, "Structure at
@@ -44,7 +43,8 @@ export function variantsOf (exec) {
 const isRecords = type => typeof type === 'string' && type.endsWith('/record')
 // A topic's storage by its type, fixed in code (the handler mapping:
 // type-handlers): a stream's record in folders by its offset's digits, 5
-// then 6, in batches of 50; any other record in its folder itself.
+// then 6; any other record in its folder itself; read in slices of 50 (a
+// reading's batch, where it says another).
 const storageOf = type => (type.endsWith('/stream/record') ? { type: 'offset-files', levels: [5, 6], batch: 50 } : { type: 'topic-folder', batch: 50 })
 // query: a request's URI as its XPathRequest (mycelium-xpath), the one way
 // an mrepo is queried: made from the URI, fulfilled as it is read (a node
@@ -61,12 +61,13 @@ const storageOf = type => (type.endsWith('/stream/record') ? { type: 'offset-fil
 //    metadata()     its: the logical query, its physical translation
 // log: query, when it is made (its URI, how it is read); its batches, through exec.step (batch)
 // (ascending: a topic read from its earliest on; when not said, from its latest back)
+// (batch: how many records a topic's physical query fetches, when not its type's)
 // What a step of a query says of itself, as a line: its facts, each its
 // name and its value (the engine gives them by name; a structure of their
 // own for a query's log: later).
 const said = d => (typeof d === 'string' ? d : `${Object.entries(d ?? {}).map(([k, v]) => `${k} ${typeof v === 'string' ? v : JSON.stringify(v)}`).join(', ')}.`)
 
-export async function query (exec, uri, { mode = 'physical', ascending = false } = {}) {
+export async function query (exec, uri, { mode = 'physical', ascending = false, batch } = {}) {
   const whole = joined(segmented(uri))
   if (whole === ROOT) throw new Error('not a node: . (the mrepo itself; a layer first: main)')
   const [layer, ...steps] = stepsOf(whole)
@@ -137,8 +138,8 @@ export async function query (exec, uri, { mode = 'physical', ascending = false }
     // stored), each seen in the request's log (batch). A layer's
     // structure type: a plain tree, read as it is: logical = physical.
     // Read logically, a topic: the layer itself or the first of the URI's
-    // plain leading names whose folder says a structure of records (its
-    // config, the physical side's file). Its node set is fixed by the
+    // plain leading names whose variant names records (its type, the
+    // storage's). Its node set is fixed by the
     // topic's latest offset now (one physical query, seen as a batch is),
     // and its batches come from that structure's generator.
     const logical = steps.join('/')
@@ -161,13 +162,8 @@ export async function query (exec, uri, { mode = 'physical', ascending = false }
         // its type (a stream's record, stream/record: in folders by its
         // offset's digits; any other: a flat topic, in its folder itself)
         const variant = variants[[layer, ...at].join('/')]
-        // (its parameters, the batch and the levels, where its folder still
-        // declares the same storage: until the layers read them from the
-        // type too)
         if (isRecords(variant)) {
-          const storage = storageOf(variant)
-          const said = (await hidden(node, CONFIG, `/${at.join('/')}`))?.structure
-          topic = { ...storage, ...(said?.type === storage.type ? said : {}), topic: at.join('/'), extension: 'json', variant }
+          topic = { ...storageOf(variant), ...(batch ? { batch } : {}), topic: at.join('/'), extension: 'json', variant }
           break
         }
         if (i >= steps.length || !isName(steps[i])) break

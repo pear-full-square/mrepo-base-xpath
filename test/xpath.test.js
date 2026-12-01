@@ -147,7 +147,7 @@ test('query: hidden is the name\'s rule, a name starting with a dot; no name sin
 test('query: a streaming layer read as it is stored: a batch by its folder, its positions and its names; no record opened', async (t) => {
   // request/done as stored: a record a file named by its offset, in folders by its digits
   const record = (offset, protocol) => ({ topic: '/request/done', offset, value: { topic: null, offset, value: { protocol, action: 'x' } } })
-  const stored = { 'request/done/.layer.json': { mode: 'non-atomic', structure: { type: 'offset-files', levels: [5, 6], batch: 50 } }, 'avro/variants/request/done.json': { type: STREAM } }
+  const stored = { 'request/done/.layer.json': { mode: 'non-atomic' }, 'avro/variants/request/done.json': { type: STREAM } }
   const offsets = [1795312345678, 1795312345679, 1795312399999, 1795399999999, 1795400000000, 1795400000001, 1795400000002, 1795400000003]
   offsets.forEach((o, i) => { stored[`request/done/${String(o).slice(0, 5)}/${String(o).slice(0, 6)}/${o}.json`] = record(o, i % 2 ? 'crud' : 'boot') })
   const names = async uri => { const exec = context(stored); const r = await query(exec, ['request', uri]); return { at: r.found.map(f => f.at.slice(f.at.lastIndexOf('/') + 1)), read: exec.asked.bytes.filter(p => p.endsWith('.json') && !p.endsWith('.layer.json')) } }
@@ -174,15 +174,15 @@ test('query: a streaming layer read as it is stored: a batch by its folder, its 
 
 test('query: a topic read logically: its records, the latest first, by their addresses; how it is stored hidden, its physical queries in the log', async (t) => {
   const record = (offset, protocol) => ({ topic: '/request/done', offset, value: { topic: null, offset, value: { protocol, action: 'x' } } })
-  const stored = { 'request/done/.layer.json': { mode: 'non-atomic', structure: { type: 'offset-files', levels: [5, 6], batch: 3 } }, 'avro/variants/request/done.json': { type: STREAM }, 'request/pending/default/.layer.json': { mode: 'non-atomic' }, 'request/pending/default/1795400000009.json': record(1795400000009, 'crud') }
+  const stored = { 'request/done/.layer.json': { mode: 'non-atomic' }, 'avro/variants/request/done.json': { type: STREAM }, 'request/pending/default/.layer.json': { mode: 'non-atomic' }, 'request/pending/default/1795400000009.json': record(1795400000009, 'crud') }
   const offsets = [1795312345678, 1795312345679, 1795312399999, 1795399999999, 1795400000000, 1795400000001, 1795400000002, 1795400000003]
   offsets.forEach((o, i) => { stored[`request/done/${String(o).slice(0, 5)}/${String(o).slice(0, 6)}/${o}.json`] = record(o, i % 2 ? 'crud' : 'boot') })
   const exec = context(stored)
-  const all = await query(exec, ['request', 'done/*'], { mode: 'logical' })
+  const all = await query(exec, ['request', 'done/*'], { mode: 'logical', batch: 3 })
   t.alike(all.found.map(f => f.at), [...offsets].reverse().map(o => `done/*[@offset=${o}]`), 'every record, from the latest back, each by its address: no folder of its storage, no file\'s name')
   t.ok(all.found.every(f => f.kind === 'file' && typeof f.content === 'function' && !('node' in f)), 'each a record: its file behind it, its contents not handed out')
   const lazy = context(stored)
-  const [latest] = await (await result(lazy, ['request', 'done/*'], { mode: 'logical' })).take(1)
+  const [latest] = await (await result(lazy, ['request', 'done/*'], { mode: 'logical', batch: 3 })).take(1)
   const records = () => lazy.asked.bytes.filter(p => /\/\d{13}\.json$/.test(p)).length
   t.is(records(), 0, 'no record loaded before it is accessed')
   t.alike((await latest.content()).offset, offsets.at(-1), 'its contents loaded on access: the record')
@@ -195,36 +195,36 @@ test('query: a topic read logically: its records, the latest first, by their add
   t.ok(batches.every(e => e.line.startsWith('logical done/*, mode logical, type offset-files')), 'each with the logical query it stood for')
   t.alike(exec.asked.bytes.filter(p => /\/\d{13}\.json$/.test(p)), [], 'no record opened to list them')
   // what is asked of the records: their data, a path into them, their own offset
-  const crud = await query(context(stored), ['request', "done/*[value/value/protocol='crud']"], { mode: 'logical' })
+  const crud = await query(context(stored), ['request', "done/*[value/value/protocol='crud']"], { mode: 'logical', batch: 3 })
   t.alike(crud.found.map(f => f.at), [1795400000003, 1795400000001, 1795399999999, 1795312345679].map(o => `done/*[@offset=${o}]`), 'by their data')
-  const one = await query(context(stored), ['request', 'done/*[@offset=1795399999999]'], { mode: 'logical' })
+  const one = await query(context(stored), ['request', 'done/*[@offset=1795399999999]'], { mode: 'logical', batch: 3 })
   t.alike(one.found.map(f => f.at), ['done/*[@offset=1795399999999]'], 'a record by its address, as an answer says it: read back')
-  const value = await query(context(stored), ['request', 'done/*[@offset=1795399999999]/value/value/protocol'], { mode: 'logical' })
+  const value = await query(context(stored), ['request', 'done/*[@offset=1795399999999]/value/value/protocol'], { mode: 'logical', batch: 3 })
   t.alike(value.found, [{ at: 'done/*[@offset=1795399999999]/value/value/protocol', kind: 'value', value: 'crud' }], 'a field of it')
   // what is no topic reads the same either way; the physical reading as before
-  t.alike((await query(context(stored), ['request', 'pending/default/*'], { mode: 'logical' })).found.map(f => f.at), ['pending/default/1795400000009.json'], 'a plain tree: as it is, logical or not')
+  t.alike((await query(context(stored), ['request', 'pending/default/*'], { mode: 'logical', batch: 3 })).found.map(f => f.at), ['pending/default/1795400000009.json'], 'a plain tree: as it is, logical or not')
   t.alike((await query(context(stored), ['request', 'done/*'])).found.map(f => f.at), ['done/17953', 'done/17954'], 'physically: its folders')
   // an offset as an index: handed to the storage's generator
   const byOffset = context(stored)
-  await query(byOffset, ['request', 'done/*[@offset=1795399999999]'], { mode: 'logical' })
+  await query(byOffset, ['request', 'done/*[@offset=1795399999999]'], { mode: 'logical', batch: 3 })
   t.alike(byOffset.entries.filter(e => e.event === 'batch').map(e => e.line.match(/physical (.*?)(?:, [a-z]+ |\. Returned)/)[1]), ['done/*[last()]/*[last()]/*[last()]', "done/17953/179539/*[name()='1795399999999.json']"], 'one record by its offset: what fixed the node set, then a scan of its folder; nothing else')
-  t.alike((await query(context(stored), ['request', 'done/*[@offset>1795400000000]'], { mode: 'logical' })).found.length, 3, 'after a pointer')
+  t.alike((await query(context(stored), ['request', 'done/*[@offset>1795400000000]'], { mode: 'logical', batch: 3 })).found.length, 3, 'after a pointer')
   // a query says where, never how many: the reader of its result takes what it wants
-  await t.exception(query(context(stored), ['request', 'done/*[last()]'], { mode: 'logical' }), /a position is no part of a topic's query/)
+  await t.exception(query(context(stored), ['request', 'done/*[last()]'], { mode: 'logical', batch: 3 }), /a position is no part of a topic's query/)
   t.alike((await (await result(context(stored), ['request', 'done/*'], { mode: 'logical' })).take(2)).map(f => f.at), ['done/*[@offset=1795400000003]', 'done/*[@offset=1795400000002]'], 'the latest two: taken from the result')
   // a topic that is its layer
-  const inbox = { 'inbox/.layer.json': { mode: 'non-atomic', structure: { type: 'offset-files', levels: [5, 6] } }, 'avro/variants/inbox.json': { type: STREAM }, 'inbox/17954/179540/1795400000000.json': record(1795400000000, 'crud') }
+  const inbox = { 'inbox/.layer.json': { mode: 'non-atomic' }, 'avro/variants/inbox.json': { type: STREAM }, 'inbox/17954/179540/1795400000000.json': record(1795400000000, 'crud') }
   t.alike((await query(context(inbox), ['inbox', '*'], { mode: 'logical' })).found.map(f => f.at), ['*[@offset=1795400000000]'], 'the layer itself the topic')
-  t.alike((await query(context({ 'inbox/.layer.json': { structure: { type: 'offset-files', levels: [5, 6] } }, 'avro/variants/inbox.json': { type: STREAM } }), ['inbox', '*'], { mode: 'logical' })).found, [], 'nothing in it: nothing')
+  t.alike((await query(context({ 'inbox/.layer.json': {}, 'avro/variants/inbox.json': { type: STREAM } }), ['inbox', '*'], { mode: 'logical' })).found, [], 'nothing in it: nothing')
 })
 
 test('result: a URI\'s result as an iterator: the next reference asked for, slices fetched under the hood, a reader takes what it wants', async (t) => {
   const record = offset => ({ topic: '/request/done', offset, value: { topic: null, offset, value: { protocol: 'crud' } } })
-  const stored = { 'request/done/.layer.json': { mode: 'non-atomic', structure: { type: 'offset-files', levels: [5, 6], batch: 2 } }, 'avro/variants/request/done.json': { type: STREAM } }
+  const stored = { 'request/done/.layer.json': { mode: 'non-atomic' }, 'avro/variants/request/done.json': { type: STREAM } }
   const offsets = [1795312345678, 1795399999999, 1795400000000, 1795400000001, 1795400000002]
   for (const o of offsets) stored[`request/done/${String(o).slice(0, 5)}/${String(o).slice(0, 6)}/${o}.json`] = record(o)
   const exec = context(stored)
-  const r = await result(exec, ['request', 'done/*'], { mode: 'logical' })
+  const r = await result(exec, ['request', 'done/*'], { mode: 'logical', batch: 2 })
   const batches = () => exec.entries.filter(e => e.event === 'batch' && !e.line.includes('fixes true')).length
   t.alike([r.layer, r.metadata().reached, batches()], ['request', null, 0], 'made: fixed, nothing read, no slice fetched')
   const next = await r.iterateNext()
@@ -236,7 +236,7 @@ test('result: a URI\'s result as an iterator: the next reference asked for, slic
   t.alike((await r.all()).map(f => f.at), ['done/*[@offset=1795399999999]', 'done/*[@offset=1795312345678]'], 'all(): what is left')
   t.alike([await r.iterateNext(), r.metadata().done], [null, true], 'at the end: null')
   // ascending: the same topic from its earliest on; from a pointer on
-  const up = await result(context(stored), ['request', 'done/*[@offset>1795399999999]'], { mode: 'logical', ascending: true })
+  const up = await result(context(stored), ['request', 'done/*[@offset>1795399999999]'], { mode: 'logical', ascending: true, batch: 2 })
   t.alike((await up.all()).map(f => f.at), ['done/*[@offset=1795400000000]', 'done/*[@offset=1795400000001]', 'done/*[@offset=1795400000002]'], 'ascending, after a pointer: what arrived since, in the order it arrived')
   t.is(up.metadata().logical.ascending, true, 'its direction in its metadata')
   // a plain tree, and no such layer: the same object
@@ -248,9 +248,9 @@ test('result: a URI\'s result as an iterator: the next reference asked for, slic
 
 test('history: an XPathRequest\'s whole history, a topic\'s reading and a plain tree\'s; each physical query timed here, the fixing one first', async (t) => {
   const record = offset => ({ topic: '/request/done', offset, value: { topic: null, offset, value: { protocol: 'crud' } } })
-  const stored = { 'request/done/.layer.json': { mode: 'non-atomic', structure: { type: 'offset-files', levels: [5, 6], batch: 2 } }, 'avro/variants/request/done.json': { type: STREAM } }
+  const stored = { 'request/done/.layer.json': { mode: 'non-atomic' }, 'avro/variants/request/done.json': { type: STREAM } }
   for (const o of [1795400000000, 1795400000001, 1795400000002]) stored[`request/done/${String(o).slice(0, 5)}/${String(o).slice(0, 6)}/${o}.json`] = record(o)
-  const topic = await result(context(stored), ['request', 'done/*'], { mode: 'logical' })
+  const topic = await result(context(stored), ['request', 'done/*'], { mode: 'logical', batch: 2 })
   await topic.take(1)
   const h = topic.complete()
   t.alike([h.query, h.mode, h.type, h.layer, h.ascending, h.fixed], ['done/*', 'logical', 'offset-files', 'request', false, 1795400000002], 'what was asked, how it was read, fixed at its latest offset')
