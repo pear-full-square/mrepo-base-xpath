@@ -18,6 +18,8 @@ export const CONFIG = '.layer.json'
 // topic: its records selected by its storage's structure type.
 const VARIANTS = 'variants'
 const indexes = new WeakMap()
+// log: none: a read of the avro layer's register, the query that uses it
+// logs its own
 export function variantsOf (exec) {
   if (!indexes.has(exec)) {
     indexes.set(exec, (async () => {
