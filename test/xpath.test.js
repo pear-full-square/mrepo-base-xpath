@@ -263,3 +263,30 @@ test('history: an XPathRequest\'s whole history, a topic\'s reading and a plain 
   t.alike([p.mode, p.type, p.fixed, p.queries.length, p.queries[0].fixes, p.queries[0].count, p.read, p.ended], ['physical', 'tree', null, 1, false, 3, 3, 'read'], 'a plain tree: one physical query, the logical one; not fixed; read to its end')
   t.alike(plain.complete(), p, 'completed once: its history the same after')
 })
+
+test('a flat topic by its variant: its records in its folder itself, the latest first; a field of each; no variant, a folder', async (t) => {
+  const record = (offset, state) => ({ topic: '/runtime/service-state', offset, headers: { valueType: 'haiccing/base-package-service/service-state' }, value: { state } })
+  const stored = {
+    'runtime/.layer.json': { mode: 'atomic' },
+    'runtime/service-state/1795400000001.json': record(1795400000001, 'booted'),
+    'runtime/service-state/1795400000003.json': record(1795400000003, 'started'),
+    'runtime/service-state/1795400000002.json': record(1795400000002, 'initialised'),
+    'runtime/notes/a.json': { n: 1 },
+    'avro/variants/runtime/service-state.json': { type: 'haiccing/base-package-service/service-state/record' }
+  }
+  const exec = context(stored)
+  const r = await result(exec, ['runtime', 'service-state/*'], { mode: 'logical' })
+  const [latest] = await r.take(1)
+  t.alike([latest.at, (await latest.content()).value.state], ['service-state/*[@offset=1795400000003]', 'started'], 'take(1): its latest record')
+  t.alike((await r.all()).map(x => x.at), ['service-state/*[@offset=1795400000002]', 'service-state/*[@offset=1795400000001]'], 'then the rest, from the latest back')
+  t.alike([r.metadata().logical.mode, r.metadata().physical.type, r.metadata().fixed, r.metadata().physical.variant], ['logical', 'topic-folder', 1795400000003, 'haiccing/base-package-service/service-state/record'], 'read logically, a flat topic by its variant, fixed at its latest')
+  t.alike(r.uri, ['runtime', 'service-state/*'], 'the URI as its chunks')
+  const states = await (await result(context(stored), ['runtime', 'service-state/*/value/state'], { mode: 'logical' })).all()
+  t.alike(states.map(s => s.value), ['started', 'initialised', 'booted'], 'a field of each record, the latest first')
+  const up = await (await result(context(stored), ['runtime', 'service-state/*'], { mode: 'logical', ascending: true })).all()
+  t.alike(up.map(x => x.at.slice(-14, -1)), ['1795400000001', '1795400000002', '1795400000003'], 'ascending: from the earliest on')
+  const one = await (await result(context(stored), ['runtime', 'service-state/*[@offset=1795400000002]'], { mode: 'logical' })).all()
+  t.alike(one.map(x => x.at), ['service-state/*[@offset=1795400000002]'], 'one by its offset')
+  const plain = await (await result(context(stored), ['runtime', 'notes/*'], { mode: 'logical' })).all()
+  t.alike([plain.map(x => x.at)], [['notes/a.json']], 'no variant: a folder, read as it is')
+})
