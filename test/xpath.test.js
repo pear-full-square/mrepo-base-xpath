@@ -244,3 +244,22 @@ test('result: a URI\'s result as an iterator: the next reference asked for, slic
   const none = await result(context(files()), ['help', 'x'])
   t.alike([await none.iterateNext(), await none.all(), none.stopped()], [null, [], []], 'no such layer: nothing to iterate')
 })
+
+test('history: an XPathRequest\'s whole history, a topic\'s reading and a plain tree\'s; each physical query timed here, the fixing one first', async (t) => {
+  const record = offset => ({ topic: '/request/done', offset, value: { topic: null, offset, value: { protocol: 'crud' } } })
+  const stored = { 'request/done/.layer.json': { mode: 'non-atomic', structure: { type: 'offset-files', levels: [5, 6], batch: 2 } } }
+  for (const o of [1795400000000, 1795400000001, 1795400000002]) stored[`request/done/${String(o).slice(0, 5)}/${String(o).slice(0, 6)}/${o}.json`] = record(o)
+  const topic = await result(context(stored), ['request', 'done/*'], { mode: 'logical' })
+  await topic.take(1)
+  const h = topic.complete()
+  t.alike([h.query, h.mode, h.type, h.layer, h.ascending, h.fixed], ['done/*', 'logical', 'offset-files', 'request', false, 1795400000002], 'what was asked, how it was read, fixed at its latest offset')
+  t.alike([h.queries[0].fixes, h.queries[0].count, h.queries[0].from], [true, 1, null], 'the fixing query its first: it found the latest')
+  t.alike(h.queries.slice(1).map(q => [q.fixes, q.count]), [[false, 2]], 'then a slice of two, for the one taken')
+  t.ok(h.queries.every(q => typeof q.ms === 'number' && q.ms >= 0), 'each timed here')
+  t.alike([h.read, h.ended], [1, 'left'], 'one read, let go before its end')
+  const plain = await result(context(files()), ['main', 'swarms/*'])
+  await plain.all()
+  const p = plain.complete()
+  t.alike([p.mode, p.type, p.fixed, p.queries.length, p.queries[0].fixes, p.queries[0].count, p.read, p.ended], ['physical', 'tree', null, 1, false, 3, 3, 'read'], 'a plain tree: one physical query, the logical one; not fixed; read to its end')
+  t.alike(plain.complete(), p, 'completed once: its history the same after')
+})

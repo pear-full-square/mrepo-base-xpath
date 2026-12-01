@@ -101,7 +101,6 @@ export async function query (exec, uri, { mode = 'physical', ascending = false }
     // text from the node set, the engine executes it on the tree as it is
     // stored), each seen in the request's log (batch). A layer's
     // structure type: a plain tree, read as it is: logical = physical.
-    // Read to its end here: every action gets all of it.
     // Read logically, a topic: the layer itself or the first of the URI's
     // plain leading names whose folder says a structure of records (its
     // config, the physical side's file). Its node set is fixed by the
