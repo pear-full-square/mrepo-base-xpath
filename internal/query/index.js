@@ -42,6 +42,10 @@ export function variantsOf (exec) {
   return indexes.get(exec)
 }
 const isRecords = type => typeof type === 'string' && type.endsWith('/record')
+// A topic's storage by its type, fixed in code (the handler mapping:
+// type-handlers): a stream's record in folders by its offset's digits, 5
+// then 6, in batches of 50; any other record in its folder itself.
+const storageOf = type => (type.endsWith('/stream/record') ? { type: 'offset-files', levels: [5, 6], batch: 50 } : { type: 'topic-folder', batch: 50 })
 // query: a request's URI as its XPathRequest (mycelium-xpath), the one way
 // an mrepo is queried: made from the URI, fulfilled as it is read (a node
 // set, logical; its slices fetched by physical queries as the reading needs
@@ -153,11 +157,19 @@ export async function query (exec, uri, { mode = 'physical', ascending = false }
       let [node, at] = [root, []]
       // (a folder, whatever holds it: a tree, a layer's branches)
       for (let i = 0; node && node.type !== 'blob'; i++) {
-        const structure = (await hidden(node, CONFIG, `/${at.join('/')}`))?.structure
-        if (structure?.type === 'offset-files') { topic = { levels: [5, 6], batch: 50, ...structure, topic: at.join('/'), extension: 'json' }; break }
-        // a position whose variant names records, its folder declaring no
-        // storage: a flat topic, its records in its folder itself
-        if (at.length && isRecords(variants[[layer, ...at].join('/')])) { topic = { type: 'topic-folder', batch: 50, topic: at.join('/'), extension: 'json', variant: variants[[layer, ...at].join('/')] }; break }
+        // a position whose variant names records: a topic, its storage by
+        // its type (a stream's record, stream/record: in folders by its
+        // offset's digits; any other: a flat topic, in its folder itself)
+        const variant = variants[[layer, ...at].join('/')]
+        // (its parameters, the batch and the levels, where its folder still
+        // declares the same storage: until the layers read them from the
+        // type too)
+        if (isRecords(variant)) {
+          const storage = storageOf(variant)
+          const said = (await hidden(node, CONFIG, `/${at.join('/')}`))?.structure
+          topic = { ...storage, ...(said?.type === storage.type ? said : {}), topic: at.join('/'), extension: 'json', variant }
+          break
+        }
         if (i >= steps.length || !isName(steps[i])) break
         node = (await listing(node))?.find(([n]) => n === steps[i])?.[1] ?? null
         at = [...at, steps[i]]
