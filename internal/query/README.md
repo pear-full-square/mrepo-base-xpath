@@ -60,7 +60,9 @@ its end by who wants all of it; `metadata()` says the request as data.
 writes addresses) reads the
 layer as it is stored. `logical` reads a topic as its records: the
 layer itself, or the first of the URI's plain leading names whose
-variant names records (its variant looked up at each position before
+variant names records, where the URI goes on below it (one that ends
+at the topic's position resolves to its folder, read as the tree it
+is) (its variant looked up at each position before
 its folder is required: a topic whose folder is not there yet reads as
 a topic with no record, not a plain tree; an absent layer, a request
 with nothing in it); its node set fixed

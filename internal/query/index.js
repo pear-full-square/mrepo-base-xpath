@@ -175,7 +175,9 @@ export async function query (exec, uri, { mode = 'physical', ascending = false, 
         // its type (a stream's record, stream/record: in folders by its
         // offset's digits; any other: a flat topic, in its folder itself)
         const variant = variants[[layer, ...at].join('/')]
-        if (isRecords(variant)) {
+        // (a URI that ends at the topic's position resolves to its folder,
+        // read as the tree it is: a topic is entered only below it)
+        if (isRecords(variant) && i < steps.length) {
           topic = { ...storageOf(variant), ...(batch ? { batch } : {}), topic: at.join('/'), extension: 'json', variant }
           break
         }
