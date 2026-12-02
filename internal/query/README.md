@@ -75,7 +75,7 @@ way.
 `query(exec, uri, { mode, ascending, batch })`: `exec` reads the mrepo (`node`, `children`, `bytes`)
 and measures (`step`); `uri` is its segments as a request's form holds
 it, the layer first in what they make together: `["main",
-"swarms/*[state='started']"]`, `["runtime/hooks"]`.
+"notes/*[@offset>=1796202977583]"]`, `["runtime/hooks"]`.
 
 ## Returns
 

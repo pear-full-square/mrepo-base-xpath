@@ -7,7 +7,7 @@ import { latest } from 'mycelium-topic-folder'
 import { MAIN, LINKS, LINK_TYPE, linkOf, mountedAt } from '../shortcut/index.js'
 
 // uri: as a request's form holds it, its segments, the layer first in what
-// they make together: ['main', "swarms/*[state='started']"], ['runtime/hooks'].
+// they make together: ['main', 'notes/*[@offset>=1796202977583]'], ['runtime/hooks'].
 // mode: how the URI is read: 'physical', as its layer is stored (the
 // reading when none is said); 'logical': a topic as its records, how it is
 // stored hidden.
