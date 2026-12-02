@@ -85,12 +85,11 @@ The request (above). Iterated:
   `{ at, kind, ... }`. `at` is its position as written at the layer, `.`
   the layer itself. `kind` says what it is:
   - `node`: a folder with a variant at its position (its structure, in
-    the `avro` layer: `main`'s, today), or holding its document
-    (`.node.json`, until a node's data is records), or the layer; `node`
-    is the tree's own. With `variant`, the type registered there, when
-    it has one; with `shortcut` when it is a link.
-  - `folder`: a folder with neither (one holding only `.keep`, the
-    hidden file that keeps it in git, among them).
+    the `avro` layer: `main`'s, today), or the layer; `node` is the
+    tree's own. With `variant`, the type registered there; with
+    `shortcut` when it is a link.
+  - `folder`: a folder without (one holding only `.keep`, the hidden
+    file that keeps it in git, among them).
   - `file`: a file.
   - `value`: something inside a document; `value` is it.
 - `stopped()`: where the URI runs through a shortcut, each
@@ -108,12 +107,12 @@ Nothing there, or no such layer: nothing to iterate.
 ## Design
 
 - **The tree.** A folder's children are what is not hidden in it: a name
-  starting with a dot is no URI's. That is the one rule: a node's
-  document (`.node.json`), the file that keeps a folder in git
-  (`.keep`) and a layer's own config (`.layer.json`) are hidden by their
-  names, none
-  singled out. A folder's document is its
-  `.node.json`; a file's is the file, JSON, or its text when it is not.
+  starting with a dot is no URI's. That is the one rule: the file that
+  keeps a folder in git (`.keep`) and a layer's own config
+  (`.layer.json`) are hidden by their names, none singled out. A
+  folder has no document (a node's data is its topic's records:
+  `base-docs-package`, `mrepo/main`); a file's is the file, JSON, or its
+  text when it is not.
 - **A data name in its URI form.** A document's key is written in a URI
   as the rules say, each capital as `-` and the letter in lowercase:
   `publicKey` is `public-key`, as a step, in a filter
@@ -135,6 +134,3 @@ Nothing there, or no such layer: nothing to iterate.
 - **Measured by the context**: the whole as `query`, each round of it as
   `segment` or `filter`, steps of the action that called.
 
-## Also exported
-
-- `NODE`: `.node.json`, the name a node's document is stored under.
