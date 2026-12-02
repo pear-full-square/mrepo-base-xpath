@@ -73,7 +73,7 @@ test('query: what a URI selects, each a reference with what it is', async (t) =>
   const kinded = context({ ...files(), 'main/teams/.keep': '', 'main/teams/blue/.keep': '', 'avro/variants/main/teams/blue.json': { type: SWARM } })
   t.alike((await query(kinded, ['main', 'teams/*'])).found.map(f => [f.at, f.kind, f.variant]), [['teams/blue', 'node', SWARM]], 'a folder with a variant: a node, its variant on its reference (structure, in the avro layer)')
   t.alike(at(await query(kinded, ['main', 'teams'])), [['teams', 'folder']], 'a folder holding only .keep: a plain position, a folder; .keep hidden')
-  t.alike((await query(kinded, ['main', 'swarms/swarm-1'])).found[0].variant, undefined, 'no variant there: none on its reference; a node by its .node.json still (until a node\'s data is records)')
+  t.alike(((r1) => [r1.kind, r1.variant])((await query(kinded, ['main', 'swarms/swarm-1'])).found[0]), ['node', undefined], 'no variant there: none on its reference; a node by its .node.json still (until a node\'s data is records)')
   t.alike((await query(exec, ['main', 'swarms/swarm-1/owner/name'])).found, [{ at: 'swarms/swarm-1/owner/name', kind: 'value', value: 'ann' }], 'inside a node\'s document: a value')
   t.alike(at(await query(exec, ['runtime/service.json'])), [['service.json', 'file']], 'the mrepo\'s own: the layer first; a file')
   t.alike((await query(exec, ['request/done/r1.json/value/uri'])).found, [{ at: 'done/r1.json/value/uri', kind: 'value', value: 'main/host' }], 'a file that is a document goes on below it')
