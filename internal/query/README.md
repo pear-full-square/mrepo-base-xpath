@@ -20,7 +20,7 @@ end.
   at the end: a leaf's `{ at, kind: 'value', value }`; a file's `{ at,
   kind: 'file', content() }`, its contents loaded on `content()`, once (a
   filter that read it shares that read); a node's and a folder's `{ at,
-  kind, node, shortcut? }`; `take(n)`; `all()`, what is left.
+  kind, node, variant?, shortcut? }`; `take(n)`; `all()`, what is left.
 - `history()`: its whole history, each physical query in it with how
   long it took (measured here, around the engine's run); `complete()`:
   its reading ended, its history returned.
@@ -84,9 +84,13 @@ The request (above). Iterated:
 - each reference: what the URI selects, in the tree's order,
   `{ at, kind, ... }`. `at` is its position as written at the layer, `.`
   the layer itself. `kind` says what it is:
-  - `node`: a folder holding its document (`.node.json`), or the layer;
-    `node` is the tree's own. With `shortcut` when it is one.
-  - `folder`: a folder without a document.
+  - `node`: a folder with a variant at its position (its structure, in
+    the `avro` layer: `main`'s, today), or holding its document
+    (`.node.json`, until a node's data is records), or the layer; `node`
+    is the tree's own. With `variant`, the type registered there, when
+    it has one; with `shortcut` when it is a link.
+  - `folder`: a folder with neither (one holding only `.keep`, the
+    hidden file that keeps it in git, among them).
   - `file`: a file.
   - `value`: something inside a document; `value` is it.
 - `stopped()`: where the URI runs through a shortcut, each
@@ -105,8 +109,9 @@ Nothing there, or no such layer: nothing to iterate.
 
 - **The tree.** A folder's children are what is not hidden in it: a name
   starting with a dot is no URI's. That is the one rule: a node's
-  document (`.node.json`) and a layer's own config (`.layer.json`) are
-  hidden by their names, none
+  document (`.node.json`), the file that keeps a folder in git
+  (`.keep`) and a layer's own config (`.layer.json`) are hidden by their
+  names, none
   singled out. A folder's document is its
   `.node.json`; a file's is the file, JSON, or its text when it is not.
 - **A data name in its URI form.** A document's key is written in a URI

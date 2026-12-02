@@ -65,7 +65,7 @@ const storageOf = type => (type.endsWith('/stream/record') ? { type: 'offset-fil
 // -> the XPathRequest: { layer, iterateNext(), take(n), all(), stopped(),
 //    metadata(), history(), complete() }
 //    iterateNext()  the next reference ({ at, kind, value | content() |
-//                   node, shortcut? }), null at the end: a leaf's value
+//                   node, variant?, shortcut? }), null at the end: a leaf's value
 //                   carried; a file's contents loaded on content(), once;
 //                   a node's and a folder's tree node
 //    stopped()      where it stopped at a shortcut, so far
@@ -206,10 +206,15 @@ export async function query (exec, uri, { mode = 'physical', ascending = false, 
       const at = unslashed(f.path)
       if (!('node' in f)) return { at, kind: 'value', value: f.value }
       if (f.node.type === 'blob') { const node = f.node; return { at, kind: 'file', content: () => contentOf(node) } }
-      // a folder is a node when it holds its document; a layer is one
-      const node = f.stored === '/' || Boolean((await listing(f.node))?.some(([n, child]) => n === NODE && child.type === 'blob'))
+      // its position's variant, the structure registered there (main's
+      // only: structure is read for main, base-docs-hdlc, known-issues),
+      // by its stored path, as the structure index keys it
+      const variant = layer === MAIN && f.stored !== '/' ? (await variantsOf(exec))[`${MAIN}/${unslashed(f.stored)}`] : undefined
+      // a folder is a node when it has a variant, or holds its document
+      // (.node.json, until a node's data is records); a layer is one
+      const node = f.stored === '/' || Boolean(variant) || Boolean((await listing(f.node))?.some(([n, child]) => n === NODE && child.type === 'blob'))
       const shortcut = await linkAt({ path: f.stored, node: f.node })
-      return { at, kind: node ? 'node' : 'folder', node: f.node, ...(shortcut ? { shortcut } : {}) }
+      return { at, kind: node ? 'node' : 'folder', node: f.node, ...(variant ? { variant } : {}), ...(shortcut ? { shortcut } : {}) }
     }
     const request = await XPathRequest.make({ query: logical, mode: topic ? 'logical' : 'physical', layer, ascending: Boolean(topic) && ascending }, {
       physical: topic ?? { type: 'tree' }, next, took, address: addressOf, run, observe, refOf,
