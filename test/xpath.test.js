@@ -104,6 +104,7 @@ test('query: a link, by its variant: found as one, and where the URI stops, in e
   t.alike([at(all), all.stopped.map(s => [s.at, s.rest])], [[['records/local', 'node'], ['swarms/notes', 'folder'], ['swarms/swarm-1', 'node'], ['swarms/swarm-2', 'node']], [['host', '*'], ['peer', '*']]], 'beside ordinary nodes: both said')
   t.alike((await query(exec, ['main', 'empty'])).found.map(f => f.shortcut), [undefined], 'a shortcut with no variant naming link: an ordinary node (the variant ends the chunk)')
   t.alike((await query(exec, ['main', 'old/x'])).stopped, [], 'a hidden .shortcuts.json, the form of before: not read, an ordinary node')
+  t.alike((await query(context({ ...files(), 'runtime/far/.node.json': {}, 'avro/variants/runtime/far.json': { type: LINK_TYPE }, 'avro/shortcuts/runtime/far.json': { mrepo: 'local/far' } }), ['runtime', 'far/x'])).stopped, [], 'a link mounted outside main: no chunk end there')
   t.alike((await query(exec, ['main', 'peer'])).found[0].shortcut, { at: 'peer', mrepo: 'swarm-1/peer', folder: null, dir: null }, 'a link with no link in the index here: where it leads is not known')
   t.is((await query({ ...exec, runtime: undefined }, ['main', 'host'])).found[0].shortcut.dir, null, 'no folder in the context: none')
   t.alike(linkOf(exec, 'swarms/x', { mrepo: 'swarm-1/x' }, null), { at: 'swarms/x', mrepo: 'swarm-1/x', folder: null, dir: null }, 'linkOf: no link: where it leads is not known')
