@@ -49,6 +49,7 @@ export function structureOf (exec) {
   return indexes.get(exec)
 }
 // The variants alone: { <position>: <type> }.
+// log: none (as structureOf)
 export const variantsOf = async exec => (await structureOf(exec)).variants
 const isRecords = type => typeof type === 'string' && type.endsWith('/record')
 // A topic's storage by its type, fixed in code (the handler mapping:
